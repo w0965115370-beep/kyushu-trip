@@ -35,10 +35,10 @@ body::after{content:"";position:fixed;inset:0;z-index:40;pointer-events:none;opa
 .muted{color:var(--muted)}
 .sm{font-size:15px}
 
-/* 封面：米白手帳扉頁，三個城市像車站紀念章，用行程同款赤陶虛線串起來 */
+/* 封面：ChatGPT 畫的水彩插畫，下緣淡出接到米白卡片 */
 .hero{padding:0;overflow:hidden}
-.hero svg{display:block;width:100%;height:auto;background:#E8DCC7}
-.hero .tt{padding:14px 20px 20px;display:grid;gap:6px}
+.hero .art{display:block;width:100%;height:auto;-webkit-mask-image:linear-gradient(#000 72%,transparent);mask-image:linear-gradient(#000 72%,transparent)}
+.hero .tt{padding:0 20px 20px;margin-top:-28px;position:relative;display:grid;gap:6px}
 .hero h1{font-size:40px;letter-spacing:.06em}
 .dates{display:flex;align-items:baseline;gap:10px;font-size:15px;color:var(--muted);border-top:2px dashed rgba(198,107,61,.45);padding-top:12px;margin-top:6px;flex-wrap:wrap}
 .dates b{font-weight:400;font-size:32px;line-height:1;color:var(--text);font-variant-numeric:tabular-nums}
@@ -46,10 +46,6 @@ body::after{content:"";position:fixed;inset:0;z-index:40;pointer-events:none;opa
 #cd{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 #cd .n{font-size:52px;line-height:1.1;color:var(--red);font-variant-numeric:tabular-nums}
 #cd .nx{color:var(--text);font-size:17px}
-.stp>g{transform:rotate(var(--r));opacity:.92;animation:stamp .45s var(--d) ease-out backwards}
-@keyframes stamp{from{transform:rotate(var(--r)) scale(1.35);opacity:0}}
-.road{animation:draw 1.2s ease-out backwards}
-@keyframes draw{from{stroke-dashoffset:120;opacity:0}}
 .fold summary{font-size:22px;color:var(--blue);cursor:pointer;min-height:44px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .fold summary::-webkit-details-marker{display:none}
 .fold summary::after{content:"展開";font-size:15px;color:var(--muted);border:1px solid var(--muted);border-radius:999px;padding:0 10px}
@@ -64,8 +60,8 @@ body::after{content:"";position:fixed;inset:0;z-index:40;pointer-events:none;opa
 .nav button[aria-current="page"] svg{stroke-width:2.4}
 .nav svg{width:24px;height:24px}
 /* 總覽以外：封面縮成一行標題＋倒數 */
-body:not([data-tab="ov"]) .hero svg,body:not([data-tab="ov"]) .hero .sub,body:not([data-tab="ov"]) .hero .dates{display:none}
-body:not([data-tab="ov"]) .hero .tt{padding:12px 16px;display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+body:not([data-tab="ov"]) .hero .art,body:not([data-tab="ov"]) .hero .sub,body:not([data-tab="ov"]) .hero .dates{display:none}
+body:not([data-tab="ov"]) .hero .tt{margin:0;padding:12px 16px;display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
 body:not([data-tab="ov"]) .hero h1{font-size:20px}
 body:not([data-tab="ov"]) #cd .n{font-size:24px}
 body:not([data-tab="ov"]) #cd .nx{font-size:14px}
@@ -210,17 +206,7 @@ td.r,th.r{text-align:right}
 
 <div class="wrap">
   <header class="card hero">
-    <svg viewBox="0 0 400 200" role="img" aria-label="路線章：福岡、熊本、由布院，背景是由布岳與阿蘇的山線">
-      <path d="M0 200V150q40-22 80-16t70-18q30-14 62 2t56-6q24-10 52 4t80-4V200z" fill="#DDD0B6"/>
-      <path d="M0 200V172q50-6 96-20q22-6 40 4l20 10q36-26 62-42q12-8 22 0l14 12l14-14q10-8 20 2q30 30 112 52V200z" fill="#8B9D83" opacity=".55"/>
-      <path class="road" d="M78 66C110 96 130 128 176 136S286 118 318 76" fill="none" stroke="#C66B3D" stroke-width="2.5" stroke-dasharray="6 6" stroke-linecap="round"/>
-      <g class="stp" style="--r:-7deg;--d:.1s" transform="translate(78 66)"><g><circle r="38" fill="#EFE6D5" stroke="#A9552E" stroke-width="2.5"/><circle r="32" fill="none" stroke="#A9552E" stroke-width="1"/>
-        <text y="-1" font-size="20" fill="#A9552E" text-anchor="middle" font-family="Iansui, sans-serif">福岡</text><text y="17" font-size="10" fill="#A9552E" text-anchor="middle" font-family="Iansui, sans-serif">1.26・1.29</text></g></g>
-      <g class="stp" style="--r:5deg;--d:.35s" transform="translate(186 134)"><g><circle r="38" fill="#EFE6D5" stroke="#606C38" stroke-width="2.5"/><circle r="32" fill="none" stroke="#606C38" stroke-width="1"/>
-        <text y="-1" font-size="20" fill="#606C38" text-anchor="middle" font-family="Iansui, sans-serif">熊本</text><text y="17" font-size="10" fill="#606C38" text-anchor="middle" font-family="Iansui, sans-serif">1.27–1.29</text></g></g>
-      <g class="stp" style="--r:-4deg;--d:.6s" transform="translate(318 72)"><g><circle r="38" fill="#EFE6D5" stroke="#C08E3A" stroke-width="2.5"/><circle r="32" fill="none" stroke="#C08E3A" stroke-width="1"/>
-        <text y="-1" font-size="18" fill="#9A7029" text-anchor="middle" font-family="Iansui, sans-serif">由布院</text><text y="17" font-size="10" fill="#9A7029" text-anchor="middle" font-family="Iansui, sans-serif">1.30</text></g></g>
-    </svg>
+    <img class="art" src="cover.webp" width="1080" height="562" alt="水彩插畫：中洲河邊的屋台、熊本城、晨霧裡的由布岳與金鱗湖">
     <div class="tt">
       <p class="sub">2027 冬｜7 天 6 夜</p>
       <h1>九州自由行</h1>

@@ -3,7 +3,7 @@
 cd ${0:A:h}
 python3 - <<'P'
 import glob,hashlib,json
-fs=sorted(['index.html','manifest.webmanifest','icon-180.png','icon-512.png']+glob.glob('vendor/*.*')+glob.glob('tiles/*/*/*.png'))
+fs=sorted(['index.html','manifest.webmanifest','icon-180.png','icon-512.png','cover.webp']+glob.glob('vendor/*.*')+glob.glob('tiles/*/*/*.png'))
 fs=[f for f in fs if not f.endswith('.txt')]
 h=hashlib.sha256(b''.join(open(f,'rb').read() for f in fs)).hexdigest()[:10]
 open('sw.js','w').write('''// 由 build.sh 產生，不要手改
