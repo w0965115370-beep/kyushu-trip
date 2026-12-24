@@ -109,7 +109,9 @@ body:not([data-tab="ov"]) #cd .nx{font-size:14px}
 .tl{display:grid;gap:0}
 .item{border:0;border-radius:var(--r);padding:12px 14px;display:grid;gap:6px;animation:pop .5s cubic-bezier(.34,1.56,.64,1) backwards}
 @keyframes pop{from{opacity:0;transform:translateY(14px) scale(.97)}}
-.k-sight{background:var(--t-sight)}.k-food{background:var(--t-food)}.k-shop{background:var(--t-shop)}.k-base{background:var(--t-base)}
+.item{background:var(--card)}
+.item .time::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin:0 6px 2px 0;background:var(--kc)}
+.k-sight{--kc:#2F6FA8}.k-food{--kc:#C98A10}.k-shop{--kc:#C25B7A}.k-base{--kc:#9AA8B5}
 .ih{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .time{font-size:16px;color:var(--blue);font-variant-numeric:tabular-nums}
 .kind{font-size:14px;padding:1px 8px;border-radius:6px;background:var(--card);border:1px solid var(--blue);color:var(--blue)}
@@ -126,10 +128,10 @@ body:not([data-tab="ov"]) #cd .nx{font-size:14px}
 .mapbtn svg{width:18px;height:18px}
 .item.done{opacity:.62}
 .item.done h3{text-decoration:line-through;text-decoration-color:var(--green)}
-.leg{display:flex;gap:10px;align-items:flex-start;margin:0 0 0 22px;padding:10px 0 10px 18px;border-left:3px dotted var(--sky);font-size:15px;line-height:1.55;color:var(--text)}
-.leg svg{width:22px;height:22px;flex:none;color:var(--green);margin-top:1px}
+.leg{display:flex;gap:8px;align-items:flex-start;margin:0 0 0 18px;padding:6px 0 6px 16px;border-left:2px dotted #C9D8DE;font-size:14px;line-height:1.5;color:var(--muted)}
+.leg svg{width:18px;height:18px;flex:none;color:var(--muted);margin-top:2px}
 .leg div{display:grid;min-width:0}
-.leg b{font-weight:400;color:var(--green)}
+.leg b{font-weight:400;color:var(--text)}
 .leg span{color:var(--muted)}
 .exp form{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}
 .exp form button{grid-column:1/-1}
@@ -637,7 +639,7 @@ function vDay(){
 }
 function legHTML(l,n){
   const ic=l.walk?ICON.walk:/巴士/.test(l.by)&&!/鐵|新幹線/.test(l.by)?ICON.bus:ICON.train;
-  const body=l.walk?`<b>步行</b><span>約 ${esc(l.min)} 分（約 ${esc(l.km)} 公里）</span>`
+  const body=l.walk?`<b>步行約 ${esc(l.min)} 分</b>`
     :`<b>${esc(l.by)}｜${esc(l.from)} → ${esc(l.to)}，${esc(l.min)} 分</b><span>${esc(l.line)}${l.xfer?`；${esc(l.xfer)}`:''}</span>`;
   return `<div class="leg">${ic}<div>${body}</div></div>`;
 }
