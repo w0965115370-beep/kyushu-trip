@@ -100,10 +100,6 @@ a{color:var(--blue)}
 .sumbtn[aria-expanded="true"] .chev{transform:rotate(180deg)}
 .more{padding:0 14px 14px;display:grid;gap:8px;border-top:1px dashed var(--sky)}
 .more>*:first-child{margin-top:10px}
-.toggle{display:grid;grid-template-columns:1fr 1fr;border:var(--line);border-radius:999px;overflow:hidden;background:var(--card)}
-.toggle button{border:0;background:none;padding:10px;min-height:48px;color:var(--blue)}
-.toggle button[aria-pressed="true"]{background:var(--blue);color:#fff}
-.banner{background:var(--t-food);border:1px dashed var(--yellow)}
 .tl{display:grid;gap:0}
 .item{border:var(--line);border-radius:var(--r);padding:14px 16px;display:grid;gap:8px;animation:pop .5s cubic-bezier(.34,1.56,.64,1) backwards}
 @keyframes pop{from{opacity:0;transform:translateY(14px) scale(.97)}}
@@ -279,7 +275,7 @@ td.r,th.r{text-align:right}
 <script>
 /* ============================================================
    行程資料：之後要改航班、住宿、行程，只改這一區。
-   tag：'範例' 是示範資料、'待確認'/'暫定' 照你的筆記、'建議' 是我補的雨天備案
+   tag：'範例' 是示範資料、'待確認'/'暫定' 照你的筆記
    ============================================================ */
 const TRIP = {
   // 航班：時間一律寫當地時間，tz 是時區（台灣 +8、日本 +9）
@@ -313,7 +309,7 @@ const TRIP = {
       { t:'21:00', k:'shop', n:'博多車站周邊逛街', at:'hakata', q:'JR博多シティ', buy:'藥妝、超商零食（伴手禮留到最後一天買）', tax:'記得帶護照', hours:'百貨商場晚上大多已打烊（待確認）' },
       { leg:{ walk:true, km:'0.5', min:'6' } },
       { t:'22:00', k:'base', n:'回 APA Hotel 休息', at:'apa', q:'APA Hotel 博多祇園駅前' },
-    ], rainNote:'博多車站周邊大多是室內和地下街，雨天照原計畫。' },
+    ] },
 
     { date:'2027-01-27', city:'福岡 → 熊本', hotel:'fresa', wx:'kum', items:[
       { t:'09:30', k:'base', n:'APA Hotel 退房', note:'這間 10:00 前要退房', at:'apa', q:'APA Hotel 博多祇園駅前' },
@@ -331,7 +327,7 @@ const TRIP = {
       { t:'16:30', k:'shop', n:'上通・下通商店街', at:'shimotori', q:'下通 商店街 熊本', buy:'藥妝、熊本熊商品', tax:'藥妝店多可退稅，滿額門檻依店家公告', hours:'店家不同' },
       { t:'18:30', k:'food', n:'晚餐：熊本', q:'熊本 下通 レストラン', cuisine:'待安排', dish:'—', budget:'—', book:'餐廳還沒決定' },
       { t:'20:30', k:'base', n:'入住相鐵 Grand Fresa 熊本', at:'fresa', q:'相鉄グランドフレッサ 熊本' },
-    ], rainNote:'熊本城天守閣是室內展示；上通・下通有拱廊遮雨，雨天照原計畫。' },
+    ] },
 
     { date:'2027-01-28', city:'熊本', hotel:'fresa', wx:'kum', items:[
       { t:'10:00', k:'food', n:'咖啡廳', at:'kamitori', q:'熊本 カフェ 上通', cuisine:'咖啡、早午餐', dish:'—', budget:'—', book:'待安排' },
@@ -342,7 +338,7 @@ const TRIP = {
       { t:'16:00', k:'shop', n:'藥妝店、商店街', at:'kamitori', q:'上通 商店街 熊本', buy:'藥妝、零食', tax:'同一家店一天合計滿額可退稅', hours:'店家不同' },
       { t:'18:30', k:'food', n:'晚餐：熊本', q:'熊本 レストラン', cuisine:'待安排', dish:'—', budget:'—', book:'餐廳還沒決定' },
       { t:'20:30', k:'base', n:'回相鐵 Grand Fresa 熊本', at:'fresa', q:'相鉄グランドフレッサ 熊本' },
-    ], rainNote:'這天都在百貨、購物中心與有拱廊的商店街，雨天照原計畫。' },
+    ] },
 
     { date:'2027-01-29', city:'熊本 → 福岡', hotel:'croom', wx:'fuk', items:[
       { t:'09:30', k:'base', n:'相鐵 Grand Fresa 退房', at:'fresa', q:'相鉄グランドフレッサ 熊本' },
@@ -355,7 +351,7 @@ const TRIP = {
       { t:'14:00', k:'shop', n:'博多運河城', at:'canal', q:'キャナルシティ博多', buy:'各品牌服飾、雜貨', tax:'各店退稅規定不同', hours:'待確認' },
       { t:'18:00', k:'food', n:'晚餐：福岡', q:'博多 レストラン', cuisine:'待安排', dish:'—', budget:'—', book:'餐廳還沒決定（肉の山翔已改訂 1/30）' },
       { t:'20:30', k:'base', n:'入住西鐵 Hotel Croom', at:'croom', q:'西鉄ホテル クルーム 博多祇園 櫛田神社前' },
-    ], rainNote:'櫛田神社停留時間短，運河城是室內，雨天照原計畫。' },
+    ] },
 
     { date:'2027-01-30', city:'由布院一日遊', hotel:'croom', wx:'yuf', items:[
       { leg:{ by:'地下鐵', line:'空港線（往福岡空港）', from:'祇園', to:'博多', min:'約 2' } },
@@ -372,7 +368,7 @@ const TRIP = {
       { t:'18:30', k:'food', n:'肉の山翔', at:'yamasho', q:'福岡県福岡市中央区大名1-1-17 美和ビル', cuisine:'肉料理', dish:'只訂座位，套餐當天現點（上次 8,000 日圓套餐份量剛好，這次想試不同套餐）', budget:'約 8,000 日圓起／人，當天店內付款', book:'已訂 2 位，用餐 2 小時；當天取消每人收 ¥5,000', note:'福岡市中央区大名 1-1-17 美和大樓 2F｜電話 092-401-1029｜訂位編號在「住宿」分頁' },
       { leg:{ by:'地下鐵', line:'空港線（往福岡空港）', from:'天神', to:'祇園', min:'約 5' } },
       { t:'21:00', k:'base', n:'回西鐵 Hotel Croom', at:'croom', q:'西鉄ホテル クルーム 博多祇園 櫛田神社前' },
-    ], rainNote:'湯之坪街道店家多，可以邊逛邊躲雨；金鱗湖可縮短停留。1 月由布院早晚可能低於 0°C。' },
+    ] },
 
     { date:'2027-01-31', city:'福岡', hotel:'croom', wx:'fuk', items:[
       { leg:{ by:'地下鐵＋西鐵電車', line:'空港線到天神，步行到西鐵福岡（天神）站，搭天神大牟田線到二日市轉太宰府線', from:'祇園', to:'太宰府', min:'約 45', xfer:'天神站轉西鐵步行約 5 分' } },
@@ -381,14 +377,6 @@ const TRIP = {
       { t:'13:00', k:'shop', n:'天神地下街', at:'tenjinUG', q:'天神地下街', buy:'服飾、雜貨', tax:'依各店家', hours:'待確認' },
       { t:'', k:'sight', n:'福岡 Rizing Zephyr 籃球賽（待確認）', q:'ライジングゼファー福岡', tag:'待確認', stay:'約 2 小時', note:'場次、場館與門票都還沒確認' },
       { t:'', k:'shop', n:'福岡市區購物', q:'天神 ショッピング', buy:'待定', tax:'帶護照', hours:'—' },
-      { t:'', k:'base', n:'回西鐵 Hotel Croom', at:'croom', q:'西鉄ホテル クルーム 博多祇園 櫛田神社前' },
-    ],
-    // 雨天備案：太宰府是戶外，下雨改在天神室內逛
-    rain:[
-      { leg:{ by:'地下鐵', line:'空港線（往姪濱）', from:'祇園', to:'天神', min:'約 5' } },
-      { t:'10:30', k:'shop', n:'天神地下街', at:'tenjinUG', q:'天神地下街', tag:'建議', buy:'服飾、雜貨', tax:'依各店家', hours:'待確認' },
-      { t:'13:00', k:'shop', n:'天神百貨公司', at:'iwataya', q:'天神 百貨店', tag:'建議', buy:'伴手禮、化妝品', tax:'百貨公司設有退稅櫃台', hours:'待確認' },
-      { t:'', k:'sight', n:'福岡 Rizing Zephyr 籃球賽（待確認）', q:'ライジングゼファー福岡', tag:'待確認', stay:'約 2 小時', note:'室內比賽，下雨不受影響' },
       { t:'', k:'base', n:'回西鐵 Hotel Croom', at:'croom', q:'西鉄ホテル クルーム 博多祇園 櫛田神社前' },
     ] },
 
@@ -402,7 +390,7 @@ const TRIP = {
       { t:'16:40', k:'base', n:'先做退稅海關確認（託運行李前）', at:'airport', q:'福岡空港 国際線ターミナル', note:'國際線 3F 南側 J～M 櫃台前自助機刷護照，綠燈才算完成；退稅商品和收據放手提袋。流程見「住宿」分頁' },
       { t:'17:00', k:'base', n:'星宇櫃台報到、託運', at:'airport', q:'福岡空港 国際線ターミナル', note:'報到截止時間依星宇規定；過出境審查後可找 Cash Japan 現金退稅機' },
       { t:'19:10', k:'base', n:'星宇 JX841 起飛', at:'airport', q:'福岡空港 国際線ターミナル', note:'20:50（台灣時間）抵達桃園第 1 航廈' },
-    ], rainNote:'這天都在室內，雨天照原計畫。' },
+    ] },
   ],
   checklist: [
     { g:'todo', text:'準備搶票', due:'2026-12-30T08:50' },
@@ -444,7 +432,7 @@ const rateOf=e=>e.rate??S.rate;
 const sumExp=xs=>({jpy:xs.reduce((a,e)=>a+e.jpy,0),twd:xs.reduce((a,e)=>a+e.jpy*rateOf(e),0)});
 
 const S={
-  tab:load('ky-tab','ov'), day:load('ky-day',0), rain:load('ky-rain',{}), done:load('ky-done',{}),
+  tab:load('ky-tab','ov'), day:load('ky-day',0), done:load('ky-done',{}),
   list:load('ky-list',null)||TRIP.checklist.map((c,i)=>({id:'c'+i,done:false,...c})),
   exp:load('ky-exp',{}), rate:load('ky-rate',TRIP.rate), ref:load('ky-ref',{}), open:false,
 };
@@ -530,13 +518,13 @@ function newMap(el){
 }
 const pin=(n,c)=>L.divIcon({className:'',html:`<span class="lpin" style="background:${c}">${n}</span>`,iconSize:[28,28],iconAnchor:[14,14],popupAnchor:[0,-14]});
 // 每天有座標的行程點（同一地點只標一次）
-function dayStops(i,plan){const d=TRIP.days[i],xs=(plan==='r'&&d.rain?d.rain:d.items).filter(x=>!x.leg&&LL[x.at]),seen=new Set();return xs.filter(x=>!seen.has(x.at)&&seen.add(x.at))}
+function dayStops(i){const d=TRIP.days[i],xs=d.items.filter(x=>!x.leg&&LL[x.at]),seen=new Set();return xs.filter(x=>!seen.has(x.at)&&seen.add(x.at))}
 function mountMaps(){
   if(!window.L)return;
   document.querySelectorAll('.lmap').forEach(el=>{
     const m=newMap(el),k=el.dataset.map;
     if(k==='day'){
-      const i=S.day,stops=dayStops(i,S.rain[i]&&TRIP.days[i].rain?'r':'s');
+      const i=S.day,stops=dayStops(i);
       stops.forEach((x,j)=>L.marker(LL[x.at],{icon:pin(j+1,KCOL[x.k])}).bindPopup(`${esc(x.t||'')} ${esc(x.n)}${x.q?`<br><a href="${mapUrl(x.q)}" target="_blank" rel="noopener">Google 地圖導航</a>`:''}`).addTo(m));
       if(stops.length>1)L.polyline(stops.map(x=>LL[x.at]),{color:'#D9482F',weight:3,dashArray:'6 6'}).addTo(m);
       stops.length>1?m.fitBounds(stops.map(x=>LL[x.at]),{padding:[30,30],maxZoom:16}):m.setView(stops[0]?LL[stops[0].at]:LL.hakata,14);
@@ -585,8 +573,8 @@ function dueText(due){
 
 /* ---------- 每日行程 ---------- */
 function vDay(){
-  const i=S.day,d=TRIP.days[i],h=TRIP.hotels[d.hotel],w=TRIP.wx[d.wx],rain=!!S.rain[i];
-  const items=rain&&d.rain?d.rain:d.items,plan=rain&&d.rain?'r':'s';
+  const i=S.day,d=TRIP.days[i],h=TRIP.hotels[d.hotel],w=TRIP.wx[d.wx];
+  const items=d.items,plan='s'; // plan 留著：打勾紀錄的 key 有它
   const exp=S.exp[d.date]||[],sum=sumExp(exp);
   let n=0;
   const tl=items.map((x,j)=>x.leg?legHTML(x.leg,n):itemHTML(x,`${i}-${plan}-${j}`,n++)).join('');
@@ -602,9 +590,6 @@ function vDay(){
     </div>
   </section>
   <h2>D${i+1}｜${md(d.date)} ${esc(d.city)}</h2>
-  <div class="toggle" role="group" aria-label="晴天或雨天行程"><button data-rain="0" aria-pressed="${!rain}">晴天行程</button><button data-rain="1" aria-pressed="${rain}">雨天備案</button></div>
-  ${rain&&!d.rain?`<p class="card banner">${esc(d.rainNote||'雨天照原計畫。')}</p>`:''}
-  ${rain&&d.rain?'<p class="card banner">太宰府在戶外，下雨改在天神室內逛（建議，可自行調整）。</p>':''}
   ${mapBox('day',260)}
   <p class="sm muted">時間是暫定的，沒填時間的行程等確認後再補。地圖上的數字是當天去的順序。</p>
   <div class="tl">${tl}</div>
@@ -818,7 +803,6 @@ document.addEventListener('click',e=>{
   if(t.hasAttribute('data-back')){$('#nav').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});return}
   if(t.dataset.goday){S.day=+t.dataset.goday;save('ky-day',S.day);go('day');$('#nav').scrollIntoView();return}
   if(t.dataset.day){S.day=+t.dataset.day;save('ky-day',S.day);render();return}
-  if(t.dataset.rain){S.rain[S.day]=t.dataset.rain==='1';save('ky-rain',S.rain);render();return}
   if(t.id==='sum'){S.open=!S.open;t.setAttribute('aria-expanded',S.open);t.nextElementSibling.hidden=!S.open;return}
   if(t.dataset.delexp){const k=TRIP.days[S.day].date;S.exp[k].splice(+t.dataset.delexp,1);save('ky-exp',S.exp);render();return}
   if(t.dataset.delc){S.list=S.list.filter(c=>c.id!==t.dataset.delc);save('ky-list',S.list);render();return}
