@@ -11,14 +11,14 @@
   --blue:#23406B;--red:#D9482F;--yellow:#F2B441;--pink:#E58FA6;--green:#2F7D6B;--sky:#7FB9D6;
   --bg:#EEF4F3;--card:#FFFFFF;--text:#1E2B3A;--muted:#55667A;
   --t-sight:#E3F0F7;--t-food:#FDF1D6;--t-shop:#FBE7EE;--t-base:#F2F5F7;
-  --line:1.5px solid var(--blue);--r:16px;
+  --line:1px solid #D5E2E6;--r:16px;
   --font:"Iansui","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
   color-scheme:light;
 }
 @font-face{font-family:Iansui;src:url(vendor/iansui.woff2) format("woff2");font-display:swap}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--text);font:16px/1.75 var(--font);
-  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px 40px}
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px calc(env(safe-area-inset-bottom,0px) + 84px)}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
 .wrap{max-width:640px;margin:0 auto;display:grid;gap:16px}
 h1,h2,h3{color:var(--blue);margin:0;line-height:1.35;text-wrap:balance;font-weight:400}
@@ -36,7 +36,7 @@ a{color:var(--blue)}
 
 /* 首頁插畫 */
 /* 封面：整片博多藍夜景，日期與倒數當主視覺，紅色只用在倒數 */
-.hero{padding:0;overflow:hidden;background:var(--blue);color:#fff}
+.hero{padding:0;overflow:hidden;background:var(--blue);color:#fff;border:0}
 .hero svg{display:block;width:100%;height:auto}
 .hero .tt{padding:4px 20px 20px;display:grid;gap:10px}
 .hero h1{color:#fff}
@@ -60,18 +60,24 @@ a{color:var(--blue)}
 .wv{animation:wave 7s linear infinite}.wv.b{animation-duration:10s}
 @keyframes wave{to{transform:translateX(-40px)}}
 
-/* 四大分類按鈕：跟頁面一起捲動 */
-.nav{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;scroll-margin-top:12px}
-.nav button{min-height:72px;border:var(--line);border-radius:var(--r);background:var(--card);color:var(--blue);
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 4px;font-size:16px}
-.nav button[aria-current="page"]{background:var(--blue);color:#fff}
-.nav svg{width:26px;height:26px}
-.back{justify-self:center;border:var(--line);border-radius:999px;background:var(--card);color:var(--blue);padding:10px 22px;min-height:48px}
+/* 底部分頁列：像 App 一樣固定在螢幕下方 */
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:15;display:grid;grid-template-columns:repeat(5,1fr);
+  background:rgba(255,255,255,.96);border-top:1px solid #D5E2E6;padding:4px max(8px,env(safe-area-inset-left,0px)) calc(env(safe-area-inset-bottom,0px) + 4px)}
+.nav button{border:0;background:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:0;padding:6px 0;min-height:52px;font-size:13px;line-height:1.3}
+.nav button[aria-current="page"]{color:var(--blue)}
+.nav button[aria-current="page"] svg{stroke-width:2.4}
+.nav svg{width:24px;height:24px}
+/* 總覽以外：封面縮成一行標題＋倒數 */
+body:not([data-tab="ov"]) .hero svg,body:not([data-tab="ov"]) .hero .sub,body:not([data-tab="ov"]) .hero .dates{display:none}
+body:not([data-tab="ov"]) .hero .tt{padding:12px 16px;display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+body:not([data-tab="ov"]) .hero h1{font-size:20px}
+body:not([data-tab="ov"]) #cd .n{font-size:24px}
+body:not([data-tab="ov"]) #cd .nx{font-size:14px}
 
 /* 總覽 */
 .count{display:grid;gap:6px}
 .big{font-size:56px;line-height:1;color:var(--red);font-variant-numeric:tabular-nums}
-.dayrow{display:flex;flex-wrap:wrap;gap:8px}
+.dayrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .dayrow button{border:var(--line);border-radius:12px;background:var(--card);padding:6px 10px;color:var(--blue);text-align:left;font-size:15px;line-height:1.4}
 .pass{display:grid;grid-template-columns:1fr;border:var(--line);border-radius:var(--r);background:var(--card);overflow:hidden}
 .pass .main{padding:14px 16px;display:grid;gap:8px;min-width:0}
@@ -86,10 +92,10 @@ a{color:var(--blue)}
 
 /* 每日行程 */
 .days{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
-.days button{flex:0 0 auto;min-width:76px;border:var(--line);border-radius:14px;background:var(--card);color:var(--blue);padding:8px 10px;line-height:1.3;display:grid;justify-items:center}
-.days button b{font-weight:400;font-size:20px}
+.days button{flex:0 0 auto;min-width:64px;border:var(--line);border-radius:14px;background:var(--card);color:var(--blue);padding:8px 10px;line-height:1.3;display:grid;justify-items:center}
+.days button b{font-weight:400;font-size:18px}
 .days button small{font-size:14px}
-.days button[aria-pressed="true"]{background:var(--blue);color:#fff}
+.days button[aria-pressed="true"]{background:var(--blue);color:#fff;border-color:var(--blue)}
 .sticky{position:sticky;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:5;padding:0;overflow:hidden}
 .sticky:has(.sumbtn[aria-expanded="true"]){position:relative;top:0} /* 展開時不黏住，免得蓋住行程 */
 .sumbtn{width:100%;display:flex;align-items:center;gap:10px;background:none;border:0;padding:10px 14px;text-align:left}
@@ -101,21 +107,22 @@ a{color:var(--blue)}
 .more{padding:0 14px 14px;display:grid;gap:8px;border-top:1px dashed var(--sky)}
 .more>*:first-child{margin-top:10px}
 .tl{display:grid;gap:0}
-.item{border:var(--line);border-radius:var(--r);padding:14px 16px;display:grid;gap:8px;animation:pop .5s cubic-bezier(.34,1.56,.64,1) backwards}
+.item{border:0;border-radius:var(--r);padding:12px 14px;display:grid;gap:6px;animation:pop .5s cubic-bezier(.34,1.56,.64,1) backwards}
 @keyframes pop{from{opacity:0;transform:translateY(14px) scale(.97)}}
 .k-sight{background:var(--t-sight)}.k-food{background:var(--t-food)}.k-shop{background:var(--t-shop)}.k-base{background:var(--t-base)}
 .ih{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.time{font-size:20px;color:var(--blue);font-variant-numeric:tabular-nums}
+.time{font-size:16px;color:var(--blue);font-variant-numeric:tabular-nums}
 .kind{font-size:14px;padding:1px 8px;border-radius:6px;background:var(--card);border:1px solid var(--blue);color:var(--blue)}
 .must{font-size:14px;padding:1px 8px;border-radius:6px;background:var(--red);color:#fff}
-.item h3{font-size:21px}
+.item h3{font-size:19px}
 .item dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:2px 12px}
 .item dt{color:var(--muted);white-space:nowrap}
 .item dd{margin:0;min-width:0}
-.acts{display:flex;gap:8px;flex-wrap:wrap}
-.chk{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--blue);border-radius:999px;background:var(--card);padding:6px 14px;min-height:44px;cursor:pointer}
+.acts{display:flex;gap:16px;align-items:center;font-size:15px;color:var(--muted)}
+.chk{display:inline-flex;align-items:center;gap:6px;min-height:40px;cursor:pointer}
 .chk input{width:20px;height:20px;accent-color:var(--green);margin:0}
-.mapbtn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--blue);border-radius:999px;background:var(--card);padding:6px 14px;min-height:44px;text-decoration:none}
+.mapbtn{display:inline-flex;align-items:center;gap:4px;min-height:40px;text-decoration:none;color:var(--blue)}
+.hotel .mapbtn,.more .mapbtn{border:1px solid var(--blue);border-radius:999px;padding:4px 14px;justify-self:start}
 .mapbtn svg{width:18px;height:18px}
 .item.done{opacity:.62}
 .item.done h3{text-decoration:line-through;text-decoration-color:var(--green)}
@@ -131,7 +138,8 @@ input[type=text],input[type=number],input:not([type]){border:1px solid var(--blu
 .list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .list li{display:flex;align-items:center;gap:10px;border-bottom:1px dashed #C9D8DE;padding:6px 0;min-width:0}
 .list li .tx{flex:1;min-width:0;overflow-wrap:anywhere}
-.del{border:1px solid var(--muted);border-radius:10px;background:var(--card);color:var(--muted);padding:4px 10px;min-height:40px;font-size:15px;flex:none}
+.del{border:0;background:none;color:#9AA8B5;width:40px;height:40px;padding:10px;flex:none;display:grid;place-items:center}
+.del svg{width:18px;height:18px}
 .num{font-variant-numeric:tabular-nums}
 .rate{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .rate input{width:110px}
@@ -153,8 +161,9 @@ input[type=text],input[type=number],input:not([type]){border:1px solid var(--blu
 .ref label{display:grid;gap:4px;color:var(--muted)}
 .steps{margin:0;padding-left:1.4em;display:grid;gap:10px}
 .steps b{font-weight:400;color:var(--red)}
-.tel{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:baseline}
-.tel b{font-weight:400;font-size:26px;color:var(--red);font-variant-numeric:tabular-nums;user-select:all}
+.tel{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tel div{display:grid;line-height:1.4;align-content:start}.tel span{font-size:14px;color:var(--muted)}
+.tel a{font-size:18px;white-space:nowrap;color:var(--red);text-decoration:none;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .area{display:grid;gap:4px;padding:10px 0;border-bottom:1px dashed #C9D8DE}
 .area:last-child{border-bottom:0}
 table{border-collapse:collapse;width:100%}
@@ -186,7 +195,7 @@ td.r,th.r{text-align:right}
 .lb .row{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap}
 .lb .row button{border:1px solid #BFD4E6;border-radius:999px;background:none;color:#fff;padding:8px 18px;min-height:48px}
 .lb .row .danger{border-color:var(--red);color:#fff;background:var(--red)}
-@media (max-width:380px){.nav button{font-size:15px}.code{font-size:28px}.big{font-size:46px}}
+@media (max-width:380px){.code{font-size:28px}.big{font-size:46px}}
 @media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}.st{opacity:.6}}
 </style>
 
@@ -491,7 +500,6 @@ const ICON={
   plane:'<svg class="plane" viewBox="0 0 24 24" fill="currentColor"><path d="M21 15.5v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V8.5l-8 5v2l8-2.5V18l-2 1.5V21l3.5-1 3.5 1v-1.5L13 18v-5z"/></svg>',
 };
 const KIND={sight:'景點',food:'美食',shop:'購物',base:'交通・住宿'};
-const back='<button class="back" data-back>回主選單</button>';
 
 /* ---------- 總覽 ---------- */
 // 封面倒數：出發前、旅行中（第幾天＋下一個行程）、結束後
@@ -576,12 +584,12 @@ function vOverview(){
   return `${nextTodo?`<section class="card"><h3>最近的待辦</h3><p>${esc(nextTodo.text)}</p><p class="due">${dueText(nextTodo.due)}</p></section>`:''}
   <section class="card" style="display:grid;gap:10px"><h2>路線地圖</h2>${window.L?mapBox('ov',340):mapSVG()}
     <ul class="list sm">${MAP.route.map(r=>`<li>${esc(r.t)}</li>`).join('')}</ul>
-    <p class="sm muted">${window.L?'可以縮放、拖曳。「宿」是飯店，數字是第幾天的景點；放大到哪裡都看得到街道；沒網路時只剩行程經過的城市。':'示意圖，位置是大概的。點城市可以看那天的行程。'}</p></section>
+    <p class="sm muted">${window.L?'「宿」是飯店，數字是第幾天。':'示意圖，位置是大概的。點城市可以看那天的行程。'}</p></section>
   <h2>航班</h2>${TRIP.flights.map(passHTML).join('')}
   <p class="sm muted">時間都是當地時間，日本比台灣快 1 小時。</p>
   <h2>七天一覽</h2>
   <div class="dayrow">${TRIP.days.map((d,i)=>`<button data-goday="${i}">D${i+1} ${md(d.date)}<br>${esc(d.city)}</button>`).join('')}</div>
-  ${back}`;
+  `;
 }
 function passHTML(f){
   return `<article class="pass"><div class="main">
@@ -616,17 +624,16 @@ function vDay(){
   </section>
   <h2>D${i+1}｜${md(d.date)} ${esc(d.city)}</h2>
   ${mapBox('day',260)}
-  <p class="sm muted">時間是暫定的，沒填時間的行程等確認後再補。地圖上的數字是當天去的順序。</p>
   <div class="tl">${tl}</div>
   <section class="card exp" aria-labelledby="expH"><h3 id="expH">今日花費</h3>
     <form id="expForm"><input id="expJpy" inputmode="numeric" placeholder="金額（日圓）" aria-label="金額（日圓）"><input id="expNote" type="text" placeholder="項目，例如：午餐" aria-label="項目"><button class="pri">記一筆</button></form>
     <p id="expErr" class="due" hidden></p>
-    <ul class="list">${exp.map((e,k)=>`<li><span class="tx">${esc(e.note||'未命名')}</span><span class="num" style="text-align:right">${yen(e.jpy)}<br><span class="sm muted">${ntd(e.jpy*rateOf(e))}・匯率 ${rateOf(e)}</span></span><button class="del" data-delexp="${k}">刪除</button></li>`).join('')||'<li class="muted">還沒有記錄</li>'}</ul>
+    <ul class="list">${exp.map((e,k)=>`<li><span class="tx">${esc(e.note||'未命名')}</span><span class="num" style="text-align:right">${yen(e.jpy)}<br><span class="sm muted">${ntd(e.jpy*rateOf(e))}・匯率 ${rateOf(e)}</span></span><button class="del" data-delexp="${k}" aria-label="刪除"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>`).join('')||'<li class="muted">還沒有記錄</li>'}</ul>
     <p class="total num">今日合計 ${yen(sum.jpy)} ≈ ${ntd(sum.twd)}</p>
     <label class="rate">匯率：1 日圓 = <input id="rate1" type="number" step="0.001" min="0" value="${S.rate}"> 新台幣</label>
-    <p class="sm muted">每記一筆會自動上網查當下匯率；沒網路時用上面這個數字，也可以手動改成換錢的實際匯率。之前記的不會變。</p>
+    <p class="sm muted">記帳時自動查匯率，沒網路才用這個數字。</p>
   </section>
-  ${back}`;
+  `;
 }
 function legHTML(l,n){
   const ic=l.walk?ICON.walk:/巴士/.test(l.by)&&!/鐵|新幹線/.test(l.by)?ICON.bus:ICON.train;
@@ -643,7 +650,7 @@ function itemHTML(x,id,n){
     <div class="ih"><span class="time">${esc(x.t||'--:--')}</span><h3>${esc(x.n)}</h3>${x.must?'<span class="must">必去</span>':''}${x.tag?`<span class="tag${x.tag==='建議'?' g':''}">${esc(x.tag)}</span>`:''}</div>
     ${(r=>r.length?`<dl>${r.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>`:'')(rows.filter(([,b])=>b&&b!=='—'))}
     ${x.note?`<p class="sm">${esc(x.note)}</p>`:''}
-    <div class="acts"><label class="chk"><input type="checkbox" data-done="${id}" ${done?'checked':''}>${done?'已完成':'完成'}</label>
+    <div class="acts"><label class="chk"><input type="checkbox" data-done="${id}" ${done?'checked':''}>完成</label>
       <a class="mapbtn" href="${mapUrl(x.q||x.n)}" target="_blank" rel="noopener">${ICON.pin}地圖</a></div>
   </article>`;
 }
@@ -652,10 +659,10 @@ function itemHTML(x,id,n){
 function vList(){
   const all=S.list,done=all.filter(c=>c.done).length,pct=all.length?Math.round(done/all.length*100):0;
   const group=(g,title)=>{const xs=all.filter(c=>c.g===g);return `<section class="card" style="display:grid;gap:10px"><h3>${title}<span class="sm muted">　${xs.filter(c=>c.done).length} / ${xs.length}</span></h3>
-    <ul class="list">${xs.map(c=>`<li class="${c.done?'on':''}"><label><input type="checkbox" data-chk="${c.id}" ${c.done?'checked':''}><span class="tx">${esc(c.text)}${c.due?`<span class="due">${dueText(c.due)}</span>`:''}</span></label><button class="del" data-delc="${c.id}" aria-label="刪除 ${esc(c.text)}">刪除</button></li>`).join('')||'<li class="muted">清單是空的</li>'}</ul>
+    <ul class="list">${xs.map(c=>`<li class="${c.done?'on':''}"><label><input type="checkbox" data-chk="${c.id}" ${c.done?'checked':''}><span class="tx">${esc(c.text)}${c.due?`<span class="due">${dueText(c.due)}</span>`:''}</span></label><button class="del" data-delc="${c.id}" aria-label="刪除 ${esc(c.text)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>`).join('')||'<li class="muted">清單是空的</li>'}</ul>
     <form class="add" data-add="${g}"><input type="text" placeholder="新增項目" aria-label="新增${title}項目" maxlength="80"><button class="pri">新增</button></form></section>`};
   return `<section class="card" style="display:grid;gap:8px"><h2>準備進度</h2><p>已完成 <span class="num">${done} / ${all.length}</span> 項（${pct}%）</p><div class="bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div></section>
-  ${group('todo','行前待辦')}${group('pack','行李準備')}${back}`;
+  ${group('todo','行前待辦')}${group('pack','行李準備')}`;
 }
 
 /* ---------- 住宿速查 ---------- */
@@ -668,7 +675,7 @@ function vStay(){
   <details class="card fold"><summary>訂位編號・保險</summary><div class="ref"><p class="sm muted">這裡填的資料只存在這支手機的瀏覽器裡，不會出現在網址或分享出去的頁面。</p>
     ${REF.map(([id,l])=>`<label for="${id}">${l}<input id="${id}" type="text" data-ref="${id}" value="${esc(S.ref[id]||'')}" autocomplete="off"></label>`).join('')}</div></details>
   <section class="card" style="display:grid;gap:8px"><h3>緊急電話</h3>
-    <div class="tel"><b>110</b><span>警察</span><b>119</b><span>消防、救護車</span><b>050-3816-2787</b><span>日本觀光客熱線（24 小時，有中文）</span><b>+886-800-085-095</b><span>外交部旅外國人急難救助專線</span></div></section>
+    <div class="tel"><div><span>警察</span><a href="tel:110">110</a></div><div><span>消防、救護車</span><a href="tel:119">119</a></div><div><span>日本觀光客熱線（24 小時，有中文）</span><a href="tel:05038162787">050-3816-2787</a></div><div><span>外交部旅外國人急難救助專線</span><a href="tel:+886800085095">+886-800-085-095</a></div></div></section>
   <details class="card fold"><summary>伴手禮推薦</summary><div>${TRIP.souvenirs.map(s=>`<div class="area"><h3>${esc(s.area)}</h3><p>${esc(s.items)}</p></div>`).join('')}
     </div></details>
   <details class="card fold"><summary>退稅新制怎麼做</summary><div style="display:grid;gap:10px">
@@ -690,7 +697,7 @@ function vStay(){
     <p class="total num" style="margin-top:10px">合計 ${yen(tot.jpy)} ≈ ${ntd(tot.twd)}</p>
     <p class="sm muted">新台幣是照每筆記帳當下自動查到的匯率加總。</p>
     <label class="rate" style="margin-top:8px">目前匯率：1 日圓 = <input id="rate2" type="number" step="0.001" min="0" value="${S.rate}"> 新台幣</label></section>
-  ${back}`;
+  `;
 }
 
 /* ---------- 照片地圖 ----------
@@ -757,7 +764,7 @@ const IOS_HELP=`<details class="card fold"><summary>用 iPhone 內建的照片�
   </ol>
   <p class="sm muted">選單名稱會因 iOS 版本略有不同。</p></div></details>`;
 function vPhotos(){
-  const note=t=>`<section class="card"><h2>照片地圖</h2><p>${t}</p></section>${IOS_HELP}${back}`;
+  const note=t=>`<section class="card"><h2>照片地圖</h2><p>${t}</p></section>${IOS_HELP}`;
   if(PH.state==='loading')return note('照片載入中…');
   if(PH.state==='err')return note('照片讀取失敗，請重新整理頁面。');
   const all=photos(),cnt=countPlaces(all),shown=PH.filter==='all'?all:all.filter(p=>placeOf(p)===PH.filter);
@@ -772,7 +779,7 @@ function vPhotos(){
   ${groups.map(g=>`<section class="card" style="display:grid;gap:10px"><h3>${g.i<0?'其他日期':`D${g.i+1}｜${md(TRIP.days[g.i].date)} ${esc(TRIP.days[g.i].city)}`}<span class="sm muted">　${g.items.length} 張</span></h3>
     <div class="grid">${g.items.map(p=>`<button data-ph="${esc(p.id)}" aria-label="${esc(p.time)} ${esc(PLACE[placeOf(p)])}"><img src="${p.url}" alt="" loading="lazy"><span>${esc(p.time)}</span></button>`).join('')}</div></section>`).join('')
     ||'<section class="card"><p class="muted">還沒有照片。按「加入照片」，從手機相簿選旅途中拍的照片。</p></section>'}
-  ${back}`;
+  `;
 }
 
 function openLb(id,refresh){
@@ -807,6 +814,7 @@ async function savePh(id,data){
 const VIEWS={ov:vOverview,day:vDay,list:vList,stay:vStay,ph:vPhotos};
 function render(){
   if(!VIEWS[S.tab])S.tab='ov';
+  document.body.dataset.tab=S.tab;
   if(!(S.day>=0&&S.day<TRIP.days.length))S.day=0;
   document.querySelectorAll('.nav button').forEach(b=>b.dataset.tab===S.tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   $('#cd').innerHTML=countHTML();
@@ -820,13 +828,12 @@ function go(tab){S.tab=tab;save('ky-tab',tab);render()}
 
 document.addEventListener('click',e=>{
   const t=e.target.closest('button,[data-done],[data-goday],[data-city]');if(!t)return;
-  if(t.dataset.tab){go(t.dataset.tab);return}
+  if(t.dataset.tab){go(t.dataset.tab);scrollTo(0,0);return}
   if(t.dataset.city){PH.filter=PH.filter===t.dataset.city?'all':t.dataset.city;rp();return}
   if(t.dataset.ph){PH.arm=false;openLb(t.dataset.ph);return}
   if(t.hasAttribute('data-lbclose')){closeLb();return}
   if(t.hasAttribute('data-lbdel')){delPhoto();return}
-  if(t.hasAttribute('data-back')){$('#nav').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});return}
-  if(t.dataset.goday){S.day=+t.dataset.goday;save('ky-day',S.day);go('day');$('#nav').scrollIntoView();return}
+  if(t.dataset.goday){S.day=+t.dataset.goday;save('ky-day',S.day);go('day');scrollTo(0,0);return}
   if(t.dataset.day){S.day=+t.dataset.day;save('ky-day',S.day);render();return}
   if(t.id==='sum'){S.open=!S.open;t.setAttribute('aria-expanded',S.open);t.nextElementSibling.hidden=!S.open;return}
   if(t.dataset.delexp){const k=TRIP.days[S.day].date;S.exp[k].splice(+t.dataset.delexp,1);save('ky-exp',S.exp);render();return}
