@@ -520,9 +520,12 @@ const LL={airport:[33.5849,130.4527],apa:[33.5933,130.41501],hakata:[33.58991,13
 const KCOL={sight:'#2F6FA8',food:'#C98A10',shop:'#C25B7A',base:'#23406B'};
 let LMAPS=[];
 function newMap(el){
-  const m=L.map(el,{minZoom:8,maxZoom:15,zoomSnap:1,attributionControl:true,maxBounds:[[32.4,129.9],[34.1,131.8]]});
-  L.tileLayer('tiles/{z}/{x}/{y}.png',{minZoom:8,maxZoom:15,errorTileUrl:'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==',
-    attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">出典：國土地理院</a>'}).addTo(m);
+  const m=L.map(el,{minZoom:5,maxZoom:18,zoomSnap:1,attributionControl:true});
+  const gsi={attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">出典：國土地理院</a>'};
+  // 底下墊離線圖磚（sw.js 有快取），上面蓋線上標準地圖；沒網路時線上那層載不到就看得到底下
+  L.tileLayer('tiles/{z}/{x}/{y}.png',{...gsi,minZoom:8,maxNativeZoom:15,maxZoom:18,errorTileUrl:'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='}).addTo(m);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{minZoom:5,maxZoom:18,
+    attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(m);
   m.attributionControl.setPrefix(false);LMAPS.push(m);return m;
 }
 const pin=(n,c)=>L.divIcon({className:'',html:`<span class="lpin" style="background:${c}">${n}</span>`,iconSize:[28,28],iconAnchor:[14,14],popupAnchor:[0,-14]});
@@ -534,13 +537,15 @@ function mountMaps(){
     const m=newMap(el),k=el.dataset.map;
     if(k==='day'){
       const i=S.day,stops=dayStops(i,S.rain[i]&&TRIP.days[i].rain?'r':'s');
-      stops.forEach((x,j)=>L.marker(LL[x.at],{icon:pin(j+1,KCOL[x.k])}).bindPopup(`${esc(x.t||'')} ${esc(x.n)}`).addTo(m));
+      stops.forEach((x,j)=>L.marker(LL[x.at],{icon:pin(j+1,KCOL[x.k])}).bindPopup(`${esc(x.t||'')} ${esc(x.n)}${x.q?`<br><a href="${mapUrl(x.q)}" target="_blank" rel="noopener">Google 地圖導航</a>`:''}`).addTo(m));
       if(stops.length>1)L.polyline(stops.map(x=>LL[x.at]),{color:'#D9482F',weight:3,dashArray:'6 6'}).addTo(m);
-      stops.length>1?m.fitBounds(stops.map(x=>LL[x.at]),{padding:[30,30],maxZoom:15}):m.setView(stops[0]?LL[stops[0].at]:LL.hakata,14);
+      stops.length>1?m.fitBounds(stops.map(x=>LL[x.at]),{padding:[30,30],maxZoom:16}):m.setView(stops[0]?LL[stops[0].at]:LL.hakata,14);
     }else if(k==='ph'){
       const pts=photos().filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&(PH.filter==='all'||placeOf(p)===PH.filter));
+      // 足跡：依拍攝時間把照片連成線
+      if(pts.length>1)L.polyline([...pts].sort((a,b)=>(a.date+a.time)<(b.date+b.time)?-1:1).map(p=>[p.lat,p.lon]),{color:'#E58FA6',weight:3,opacity:.8}).addTo(m);
       pts.forEach(p=>{const mk=L.marker([p.lat,p.lon],{icon:L.divIcon({className:'',html:`<img class="lph" src="${p.url}" alt="">`,iconSize:[40,40],iconAnchor:[20,20]})}).addTo(m);mk.on('click',()=>{PH.arm=false;openLb(p.id)})});
-      pts.length?m.fitBounds(pts.map(p=>[p.lat,p.lon]),{padding:[40,40],maxZoom:15}):m.fitBounds([LL.hakata,LL.kumaSta,LL.yufuSta],{padding:[20,20]});
+      pts.length?m.fitBounds(pts.map(p=>[p.lat,p.lon]),{padding:[40,40],maxZoom:16}):m.fitBounds([LL.hakata,LL.kumaSta,LL.yufuSta],{padding:[20,20]});
     }else{
       // 總覽：路線＋三間飯店＋各天主要景點
       MAP.route.forEach(r=>L.polyline([LL[{hakata:'hakata',kumamoto:'kumaSta',yufuin:'yufuSta',dazaifu:'dazaifu'}[r.a]],LL[{hakata:'hakata',kumamoto:'kumaSta',yufuin:'yufuSta',dazaifu:'dazaifu'}[r.b]]],{color:'#D9482F',weight:3,dashArray:r.b==='kumamoto'?null:'6 6'}).addTo(m));
@@ -558,7 +563,7 @@ function vOverview(){
   return `${nextTodo?`<section class="card"><h3>最近的待辦</h3><p>${esc(nextTodo.text)}</p><p class="due">${dueText(nextTodo.due)}</p></section>`:''}
   <section class="card" style="display:grid;gap:10px"><h2>路線地圖</h2>${window.L?mapBox('ov',340):mapSVG()}
     <ul class="list sm">${MAP.route.map(r=>`<li>${esc(r.t)}</li>`).join('')}</ul>
-    <p class="sm muted">${window.L?'可以縮放、拖曳。「宿」是飯店，數字是第幾天的景點；行程經過的城市放大才有街道細節。':'示意圖，位置是大概的。點城市可以看那天的行程。'}</p></section>
+    <p class="sm muted">${window.L?'可以縮放、拖曳。「宿」是飯店，數字是第幾天的景點；放大到哪裡都看得到街道；沒網路時只剩行程經過的城市。':'示意圖，位置是大概的。點城市可以看那天的行程。'}</p></section>
   <h2>航班</h2>${TRIP.flights.map(passHTML).join('')}
   <p class="sm muted">時間都是當地時間，日本比台灣快 1 小時。</p>
   <h2>七天一覽</h2>
