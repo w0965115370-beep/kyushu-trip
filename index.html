@@ -293,7 +293,7 @@ const TRIP = {
     fresa: { name:'相鐵 Grand Fresa 熊本', city:'熊本', nights:'1/27～1/29（2 晚）', addr:'熊本縣熊本市中央區下通 2-2-23', station:'熊本市電 辛島町電停', walk:'約 4 分；櫻町巴士總站步行約 6 分', inout:'15:00 起入住／11:00 前退房', at:'fresa', q:'熊本県熊本市中央区下通2-2-23 相鉄グランドフレッサ' },
     croom: { name:'西鐵 Hotel Croom 博多祇園 櫛田神社前', city:'福岡', nights:'1/29～2/1（3 晚）', addr:'福岡縣福岡市博多區祇園町 6-30', station:'地下鐵七隈線 櫛田神社前站（4 號出口）', walk:'約 1 分；空港線祇園站步行約 5 分', inout:'15:00 起入住／11:00 前退房', at:'croom', q:'福岡県福岡市博多区祇園町6-30 西鉄ホテルクルーム' },
   },
-  // 天氣：1 月平均氣溫與降雨天數換算的範例，出發前一週請改成實際預報
+  // 天氣：1 月平均，查不到預報時才用；有預報（約 16 天內）會自動換成 Open-Meteo 的最新預報
   wx: {
     fuk:{ icon:'cloud', hi:10, lo:3,  rain:40, wear:'發熱衣＋毛衣＋保暖外套，風大時加圍巾' },
     kum:{ icon:'sun',   hi:11, lo:1,  rain:30, wear:'早晚很冷：發熱衣、毛衣、保暖外套' },
@@ -429,12 +429,37 @@ const yen=n=>'¥'+Math.round(n).toLocaleString('en-US');
 const ntd=n=>'NT$'+Math.round(n).toLocaleString('en-US');
 // 每筆花費用記帳當下的匯率換算，之後改匯率不影響舊紀錄
 const rateOf=e=>e.rate??S.rate;
+// 天氣預報：Open-Meteo 免費、不用金鑰；每 3 小時最多抓一次，只存行程日期
+async function liveWx(){
+  if(Date.now()-(S.fc.at||0)<3*3600e3)return;
+  const ks=['fuk','kum','yuf'],pts=[LL.hakata,LL.kumaSta,LL.yufuSta];
+  try{
+    const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+pts.map(p=>p[0])+'&longitude='+pts.map(p=>p[1])+
+      '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTokyo&forecast_days=16',{signal:AbortSignal.timeout(8000)});
+    const js=await r.json(),days=new Set(TRIP.days.map(d=>d.date)),d={};
+    js.forEach((j,n)=>{d[ks[n]]={};j.daily.time.forEach((t,x)=>{if(!days.has(t))return;const c=j.daily.weather_code[x];
+      d[ks[n]][t]={hi:Math.round(j.daily.temperature_2m_max[x]),lo:Math.round(j.daily.temperature_2m_min[x]),rain:j.daily.precipitation_probability_max[x]??TRIP.wx[ks[n]].rain,
+        icon:c<=1?'sun':(c>=71&&c<=77)||c===85||c===86?'snow':'cloud'}})});
+    S.fc={at:Date.now(),d};save('ky-fc',S.fc);
+    if(S.tab==='day'&&!document.activeElement?.matches('input,textarea'))render();
+  }catch(e){}
+}
+// 線上查當下的日圓→台幣匯率，查到就更新 S.rate；沒網路或查不到回 null，沿用上次的
+async function liveRate(){
+  const srcs=[['https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/jpy.json',j=>j.jpy.twd],
+    ['https://open.er-api.com/v6/latest/JPY',j=>j.rates.TWD]];
+  for(const [u,pick] of srcs){
+    try{const v=+pick(await (await fetch(u,{signal:AbortSignal.timeout(4000)})).json());
+      if(v>0.05&&v<1){S.rate=+v.toFixed(4);save('ky-rate',S.rate);return S.rate}}catch(e){}
+  }
+  return null;
+}
 const sumExp=xs=>({jpy:xs.reduce((a,e)=>a+e.jpy,0),twd:xs.reduce((a,e)=>a+e.jpy*rateOf(e),0)});
 
 const S={
   tab:load('ky-tab','ov'), day:load('ky-day',0), done:load('ky-done',{}),
   list:load('ky-list',null)||TRIP.checklist.map((c,i)=>({id:'c'+i,done:false,...c})),
-  exp:load('ky-exp',{}), rate:load('ky-rate',TRIP.rate), ref:load('ky-ref',{}), open:false,
+  exp:load('ky-exp',{}), fc:load('ky-fc',{}), rate:load('ky-rate',TRIP.rate), ref:load('ky-ref',{}), open:false,
 };
 
 // 當地時間（tz 小時）的日期與時:分
@@ -573,7 +598,7 @@ function dueText(due){
 
 /* ---------- 每日行程 ---------- */
 function vDay(){
-  const i=S.day,d=TRIP.days[i],h=TRIP.hotels[d.hotel],w=TRIP.wx[d.wx];
+  const i=S.day,d=TRIP.days[i],h=TRIP.hotels[d.hotel],f=S.fc.d?.[d.wx]?.[d.date],w={...TRIP.wx[d.wx],...f};
   const items=d.items,plan='s'; // plan 留著：打勾紀錄的 key 有它
   const exp=S.exp[d.date]||[],sum=sumExp(exp);
   let n=0;
@@ -583,7 +608,7 @@ function vDay(){
     <button class="sumbtn" id="sum" aria-expanded="${S.open}">${ICON[w.icon]}
       <span class="s"><b>${w.hi}° / ${w.lo}°</b>｜降雨 ${w.rain}%<br><span class="sm">${d.checkout?'退房日：':'住'}${esc(h.name)}</span></span>${ICON.chev}</button>
     <div class="more" ${S.open?'':'hidden'}>
-      <p><span class="tag m">範例</span> 1 月平均天氣，出發前一週改成實際預報</p>
+      <p>${f?`最新預報（${new Date(S.fc.at).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})} 更新）`:'<span class="tag m">平均</span> 1 月平均天氣；出發前約 2 週開始會自動換成最新預報'}</p>
       <p>穿搭：${esc(w.wear)}</p>
       <dl class="kv"><dt>飯店</dt><dd>${esc(h.name)}</dd><dt>地址</dt><dd>${esc(h.addr)}</dd><dt>車站</dt><dd>${esc(h.station)}</dd></dl>
       <a class="mapbtn" href="${mapUrl(h.q)}" target="_blank" rel="noopener">${ICON.pin}飯店地圖</a>
@@ -599,7 +624,7 @@ function vDay(){
     <ul class="list">${exp.map((e,k)=>`<li><span class="tx">${esc(e.note||'未命名')}</span><span class="num" style="text-align:right">${yen(e.jpy)}<br><span class="sm muted">${ntd(e.jpy*rateOf(e))}・匯率 ${rateOf(e)}</span></span><button class="del" data-delexp="${k}">刪除</button></li>`).join('')||'<li class="muted">還沒有記錄</li>'}</ul>
     <p class="total num">今日合計 ${yen(sum.jpy)} ≈ ${ntd(sum.twd)}</p>
     <label class="rate">匯率：1 日圓 = <input id="rate1" type="number" step="0.001" min="0" value="${S.rate}"> 新台幣</label>
-    <p class="sm muted">換錢或刷卡後把匯率改成當下的，之後記的帳就用新匯率，之前記的不會變。</p>
+    <p class="sm muted">每記一筆會自動上網查當下匯率；沒網路時用上面這個數字，也可以手動改成換錢的實際匯率。之前記的不會變。</p>
   </section>
   ${back}`;
 }
@@ -663,7 +688,7 @@ function vStay(){
   <section class="card"><table><thead><tr><th>日期</th><th class="r">日圓</th><th class="r">新台幣</th></tr></thead><tbody>
     ${days.map(({d,s},i)=>`<tr><td>D${i+1} ${md(d.date)}</td><td class="r num">${yen(s.jpy)}</td><td class="r num">${ntd(s.twd)}</td></tr>`).join('')}</tbody></table>
     <p class="total num" style="margin-top:10px">合計 ${yen(tot.jpy)} ≈ ${ntd(tot.twd)}</p>
-    <p class="sm muted">新台幣是照每筆記帳當下的匯率加總。</p>
+    <p class="sm muted">新台幣是照每筆記帳當下自動查到的匯率加總。</p>
     <label class="rate" style="margin-top:8px">目前匯率：1 日圓 = <input id="rate2" type="number" step="0.001" min="0" value="${S.rate}"> 新台幣</label></section>
   ${back}`;
 }
@@ -823,10 +848,15 @@ document.addEventListener('submit',e=>{
   if(f.id==='expForm'){
     const raw=$('#expJpy').value.replace(/[,，\s¥円]/g,''),jpy=Number(raw),err=$('#expErr');
     if(!/^\d+$/.test(raw)||jpy<=0||jpy>10000000){err.textContent='請輸入日圓金額，只要數字，例如 1200';err.hidden=false;return}
-    const k=TRIP.days[S.day].date;(S.exp[k]=S.exp[k]||[]).push({jpy,rate:S.rate,note:$('#expNote').value.trim().slice(0,40)});save('ky-exp',S.exp);render();$('#expJpy').focus();return}
+    const k=TRIP.days[S.day].date,note=$('#expNote').value.trim().slice(0,40),btn=f.querySelector('button');
+    if(btn.disabled)return;btn.disabled=true;btn.textContent='查匯率…';
+    liveRate().then(()=>{(S.exp[k]=S.exp[k]||[]).push({jpy,rate:S.rate,note});save('ky-exp',S.exp);render();$('#expJpy').focus()});return}
   if(f.dataset.add){const inp=f.querySelector('input'),v=inp.value.trim();if(!v)return;S.list.push({id:'u'+Date.now(),g:f.dataset.add,text:v.slice(0,80),done:false});save('ky-list',S.list);render()}
 });
 render();
+liveWx();setInterval(liveWx,30*60e3);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)liveWx()});
+liveRate().then(v=>v&&document.querySelectorAll('#rate1,#rate2').forEach(i=>i.value=v));
 // 請系統不要自動清掉資料；離線檔案由 sw.js 處理
 navigator.storage?.persist?.();
 navigator.serviceWorker?.register('sw.js');
