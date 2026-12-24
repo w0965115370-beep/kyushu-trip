@@ -133,6 +133,12 @@ body:not([data-tab="ov"]) #cd .nx{font-size:14px}
 .leg div{display:grid;min-width:0}
 .leg b{font-weight:400;color:var(--text)}
 .leg span{color:var(--muted)}
+.leg .del{margin-left:auto;margin-top:-8px}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.edbtn{border:1px solid var(--blue);border-radius:999px;background:var(--card);color:var(--blue);padding:4px 14px;min-height:40px;font-size:15px}
+.edbtn[aria-pressed="true"]{background:var(--blue);color:#fff}
+.edfoot{display:grid;gap:8px}
+#ed{color-scheme:dark}
 .exp form{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}
 .exp form button{grid-column:1/-1}
 input[type=text],input[type=number],input:not([type]){border:1px solid var(--blue);border-radius:12px;padding:10px 12px;min-height:48px;background:var(--card);width:100%;min-width:0;font-size:16px}
@@ -279,6 +285,7 @@ td.r,th.r{text-align:right}
   <main id="view" class="wrap"></main>
 </div>
 <div id="lb" class="lb" hidden role="dialog" aria-modal="true" aria-label="照片"></div>
+<div id="ed" class="lb" hidden role="dialog" aria-modal="true" aria-label="編輯行程"></div>
 
 <script src="vendor/leaflet.js"></script>
 <!-- 讀照片裡的拍攝時間與 GPS -->
@@ -435,6 +442,11 @@ const load=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.par
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const mapUrl=q=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q);
 const WK='日一二三四五六';
+// 行程可以在網頁上改：改過的那天整天存在 ky-days，只存在這支手機。id 沿用舊的打勾 key，插入刪除也不會錯位
+TRIP.days.forEach((d,i)=>d.items.forEach((x,j)=>{if(!x.leg)x.id=`${i}-s-${j}`}));
+const ORIG=TRIP.days.map(d=>JSON.stringify(d.items));
+{const sv=load('ky-days',{});for(const i in sv)if(TRIP.days[i]&&Array.isArray(sv[i]))TRIP.days[i].items=sv[i]}
+function saveDay(i){const sv=load('ky-days',{});if(JSON.stringify(TRIP.days[i].items)===ORIG[i])delete sv[i];else sv[i]=TRIP.days[i].items;save('ky-days',sv)}
 const md=d=>{const x=new Date(d+'T00:00:00Z');return`${x.getUTCMonth()+1}/${x.getUTCDate()}（${WK[x.getUTCDay()]}）`};
 const yen=n=>'¥'+Math.round(n).toLocaleString('en-US');
 const ntd=n=>'NT$'+Math.round(n).toLocaleString('en-US');
@@ -470,7 +482,7 @@ const sumExp=xs=>({jpy:xs.reduce((a,e)=>a+e.jpy,0),twd:xs.reduce((a,e)=>a+e.jpy*
 const S={
   tab:load('ky-tab','ov'), day:load('ky-day',0), done:load('ky-done',{}),
   list:load('ky-list',null)||TRIP.checklist.map((c,i)=>({id:'c'+i,done:false,...c})),
-  exp:load('ky-exp',{}), fc:load('ky-fc',{}), rate:load('ky-rate',TRIP.rate), ref:load('ky-ref',{}), open:false,
+  exp:load('ky-exp',{}), fc:load('ky-fc',{}), rate:load('ky-rate',TRIP.rate), ref:load('ky-ref',{}), open:false, edit:false, ed:null, arm:null,
 };
 
 // 當地時間（tz 小時）的日期與時:分
@@ -491,6 +503,7 @@ function flightMin(f){const m=s=>{const[h,mm]=s.time.split(':');return h*60+ +mm
 const hm=n=>`${Math.floor(n/60)} 小時${n%60?` ${n%60} 分`:''}`;
 
 const ICON={
+  x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   sun:'<svg class="w" viewBox="0 0 40 40"><circle cx="20" cy="20" r="8" fill="#F2B441" stroke="#23406B" stroke-width="1.5"/><g stroke="#F2B441" stroke-width="3" stroke-linecap="round"><path d="M20 3v5M20 32v5M3 20h5M32 20h5M8 8l3.5 3.5M28.5 28.5L32 32M8 32l3.5-3.5M28.5 11.5L32 8"/></g></svg>',
   cloud:'<svg class="w" viewBox="0 0 40 40"><circle cx="14" cy="14" r="7" fill="#F2B441"/><path d="M11 32h19a7 7 0 0 0 0-14 9 9 0 0 0-17 3 5.5 5.5 0 0 0-2 11z" fill="#FFFFFF" stroke="#23406B" stroke-width="1.5"/></svg>',
   snow:'<svg class="w" viewBox="0 0 40 40"><path d="M10 24h20a7 7 0 0 0 0-14 9 9 0 0 0-17 3 5.5 5.5 0 0 0-3 11z" fill="#FFFFFF" stroke="#23406B" stroke-width="1.5"/><g fill="#7FB9D6"><circle cx="13" cy="30" r="2"/><circle cx="20" cy="34" r="2"/><circle cx="27" cy="30" r="2"/></g></svg>',
@@ -553,16 +566,17 @@ function newMap(el){
 }
 const pin=(n,c)=>L.divIcon({className:'',html:`<span class="lpin" style="background:${c}">${n}</span>`,iconSize:[28,28],iconAnchor:[14,14],popupAnchor:[0,-14]});
 // 每天有座標的行程點（同一地點只標一次）
-function dayStops(i){const d=TRIP.days[i],xs=d.items.filter(x=>!x.leg&&LL[x.at]),seen=new Set();return xs.filter(x=>!seen.has(x.at)&&seen.add(x.at))}
+const pos=x=>x.ll||LL[x.at];
+function dayStops(i){const d=TRIP.days[i],xs=d.items.filter(x=>!x.leg&&pos(x)),seen=new Set();return xs.filter(x=>!seen.has(''+pos(x))&&seen.add(''+pos(x)))}
 function mountMaps(){
   if(!window.L)return;
   document.querySelectorAll('.lmap').forEach(el=>{
     const m=newMap(el),k=el.dataset.map;
     if(k==='day'){
       const i=S.day,stops=dayStops(i);
-      stops.forEach((x,j)=>L.marker(LL[x.at],{icon:pin(j+1,KCOL[x.k])}).bindPopup(`${esc(x.t||'')} ${esc(x.n)}${x.q?`<br><a href="${mapUrl(x.q)}" target="_blank" rel="noopener">Google 地圖導航</a>`:''}`).addTo(m));
-      if(stops.length>1)L.polyline(stops.map(x=>LL[x.at]),{color:'#D9482F',weight:3,dashArray:'6 6'}).addTo(m);
-      stops.length>1?m.fitBounds(stops.map(x=>LL[x.at]),{padding:[30,30],maxZoom:16}):m.setView(stops[0]?LL[stops[0].at]:LL.hakata,14);
+      stops.forEach((x,j)=>L.marker(pos(x),{icon:pin(j+1,KCOL[x.k])}).bindPopup(`${esc(x.t||'')} ${esc(x.n)}${x.q?`<br><a href="${mapUrl(x.q)}" target="_blank" rel="noopener">Google 地圖導航</a>`:''}`).addTo(m));
+      if(stops.length>1)L.polyline(stops.map(pos),{color:'#D9482F',weight:3,dashArray:'6 6'}).addTo(m);
+      stops.length>1?m.fitBounds(stops.map(pos),{padding:[30,30],maxZoom:16}):m.setView(stops[0]?pos(stops[0]):LL.hakata,14);
     }else if(k==='ph'){
       const pts=photos().filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&(PH.filter==='all'||placeOf(p)===PH.filter));
       // 足跡：依拍攝時間把照片連成線
@@ -573,7 +587,7 @@ function mountMaps(){
       // 總覽：路線＋三間飯店＋各天主要景點
       MAP.route.forEach(r=>L.polyline([LL[{hakata:'hakata',kumamoto:'kumaSta',yufuin:'yufuSta',dazaifu:'dazaifu'}[r.a]],LL[{hakata:'hakata',kumamoto:'kumaSta',yufuin:'yufuSta',dazaifu:'dazaifu'}[r.b]]],{color:'#D9482F',weight:3,dashArray:r.b==='kumamoto'?null:'6 6'}).addTo(m));
       Object.values(TRIP.hotels).forEach(h=>h.at&&L.marker(LL[h.at],{icon:pin('宿','#23406B')}).bindPopup(`${esc(h.name)}<br>${esc(h.nights)}`).addTo(m));
-      TRIP.days.forEach((d,i)=>d.items.filter(x=>x.k==='sight'&&LL[x.at]).forEach(x=>L.marker(LL[x.at],{icon:pin(i+1,KCOL.sight)}).bindPopup(`D${i+1} ${esc(x.n)}`).addTo(m)));
+      TRIP.days.forEach((d,i)=>d.items.filter(x=>x.k==='sight'&&pos(x)).forEach(x=>L.marker(pos(x),{icon:pin(i+1,KCOL.sight)}).bindPopup(`D${i+1} ${esc(x.n)}`).addTo(m)));
       m.fitBounds([LL.hakata,LL.kumaSta,LL.yufuSta],{padding:[24,24]});
     }
   });
@@ -609,10 +623,10 @@ function dueText(due){
 /* ---------- 每日行程 ---------- */
 function vDay(){
   const i=S.day,d=TRIP.days[i],h=TRIP.hotels[d.hotel],f=S.fc.d?.[d.wx]?.[d.date],w={...TRIP.wx[d.wx],...f};
-  const items=d.items,plan='s'; // plan 留著：打勾紀錄的 key 有它
+  const items=d.items;
   const exp=S.exp[d.date]||[],sum=sumExp(exp);
   let n=0;
-  const tl=items.map((x,j)=>x.leg?legHTML(x.leg,n):itemHTML(x,`${i}-${plan}-${j}`,n++)).join('');
+  const tl=items.map((x,j)=>x.leg?legHTML(x.leg,j):itemHTML(x,j,n++)).join('');
   return `<div class="days" role="group" aria-label="選擇日期">${TRIP.days.map((x,k)=>`<button data-day="${k}" aria-pressed="${k===i}"><small>D${k+1}</small><b>${md(x.date).split('（')[0]}</b><small>星期${WK[new Date(x.date+'T00:00:00Z').getUTCDay()]}</small></button>`).join('')}</div>
   <section class="card sticky">
     <button class="sumbtn" id="sum" aria-expanded="${S.open}">${ICON[w.icon]}
@@ -624,9 +638,11 @@ function vDay(){
       <a class="mapbtn" href="${mapUrl(h.q)}" target="_blank" rel="noopener">${ICON.pin}飯店地圖</a>
     </div>
   </section>
-  <h2>D${i+1}｜${md(d.date)} ${esc(d.city)}</h2>
+  <div class="dh"><h2>D${i+1}｜${md(d.date)} ${esc(d.city)}</h2><button class="edbtn" data-edmode aria-pressed="${S.edit}">${S.edit?'完成編輯':'編輯行程'}</button></div>
   ${mapBox('day',260)}
   <div class="tl">${tl}</div>
+  ${S.edit?`<div class="edfoot"><button class="pri" data-edit="new">新增行程</button>${ORIG[i]!==JSON.stringify(items)?`<button class="edbtn" data-reset>${S.arm==='reset'?'再按一次，還原成原本的行程':'還原成原本的行程'}</button>`:''}
+    <p class="sm muted">改的行程只存在這支手機，另一支手機看不到。</p></div>`:''}
   <section class="card exp" aria-labelledby="expH"><h3 id="expH">今日花費</h3>
     <form id="expForm"><input id="expJpy" inputmode="numeric" placeholder="金額（日圓）" aria-label="金額（日圓）"><input id="expNote" type="text" placeholder="項目，例如：午餐" aria-label="項目"><button class="pri">記一筆</button></form>
     <p id="expErr" class="due" hidden></p>
@@ -637,14 +653,14 @@ function vDay(){
   </section>
   `;
 }
-function legHTML(l,n){
+function legHTML(l,j){
   const ic=l.walk?ICON.walk:/巴士/.test(l.by)&&!/鐵|新幹線/.test(l.by)?ICON.bus:ICON.train;
   const body=l.walk?`<b>步行約 ${esc(l.min)} 分</b>`
     :`<b>${esc(l.by)}｜${esc(l.from)} → ${esc(l.to)}，${esc(l.min)} 分</b><span>${esc(l.line)}${l.xfer?`；${esc(l.xfer)}`:''}</span>`;
-  return `<div class="leg">${ic}<div>${body}</div></div>`;
+  return `<div class="leg">${ic}<div>${body}</div>${S.edit?`<button class="del" data-delleg="${j}" aria-label="刪除這段交通">${ICON.x}</button>`:''}</div>`;
 }
-function itemHTML(x,id,n){
-  const done=!!S.done[id],rows=[];
+function itemHTML(x,j,n){
+  const id=x.id,done=!!S.done[id],rows=[];
   if(x.k==='sight'&&x.stay)rows.push(['停留',x.stay]);
   if(x.k==='food')rows.push(['料理',x.cuisine],['招牌',x.dish],['預算',x.budget],['訂位',x.book]);
   if(x.k==='shop')rows.push(['推薦',x.buy],['退稅',x.tax],['營業',x.hours]);
@@ -652,9 +668,49 @@ function itemHTML(x,id,n){
     <div class="ih"><span class="time">${esc(x.t||'--:--')}</span><h3>${esc(x.n)}</h3>${x.must?'<span class="must">必去</span>':''}${x.tag?`<span class="tag${x.tag==='建議'?' g':''}">${esc(x.tag)}</span>`:''}</div>
     ${(r=>r.length?`<dl>${r.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>`:'')(rows.filter(([,b])=>b&&b!=='—'))}
     ${x.note?`<p class="sm">${esc(x.note)}</p>`:''}
-    <div class="acts"><label class="chk"><input type="checkbox" data-done="${id}" ${done?'checked':''}>完成</label>
-      <a class="mapbtn" href="${mapUrl(x.q||x.n)}" target="_blank" rel="noopener">${ICON.pin}地圖</a></div>
+    ${S.edit?`<div class="acts"><button class="edbtn" data-edit="${j}">編輯</button><button class="edbtn" data-mv="${j}" data-by="-1" aria-label="上移">上移</button><button class="edbtn" data-mv="${j}" data-by="1" aria-label="下移">下移</button>${pos(x)?'':'<span class="sm">地圖上沒標</span>'}</div>`
+    :`<div class="acts"><label class="chk"><input type="checkbox" data-done="${id}" ${done?'checked':''}>完成</label>
+      <a class="mapbtn" href="${mapUrl(x.q||x.n)}" target="_blank" rel="noopener">${ICON.pin}地圖</a></div>`}
   </article>`;
+}
+
+/* ---------- 編輯行程 ---------- */
+function openEd(j){
+  const x=j==='new'?{t:'',n:'',k:'sight',q:'',note:''}:TRIP.days[S.day].items[+j];S.ed=j;S.arm=null;
+  const opt=(v,l,cur)=>`<option value="${v}" ${v===cur?'selected':''}>${l}</option>`;
+  $('#ed').innerHTML=`<form class="in" id="edForm">
+    <h2 style="color:#fff">${j==='new'?'新增行程':'編輯行程'}｜D${S.day+1}</h2>
+    <label>時間<input name="t" type="time" value="${esc(x.t)}"></label>
+    <label>名稱<input name="n" type="text" maxlength="60" required value="${esc(x.n)}" placeholder="例如：水前寺成趣園"></label>
+    <label>類型<select name="k">${Object.entries(KIND).map(([v,l])=>opt(v,l,x.k)).join('')}</select></label>
+    <label>狀態<select name="tag">${opt('','已確定',x.tag||'')}${opt('暫定','暫定',x.tag)}${opt('待確認','待確認',x.tag)}</select></label>
+    <label>地點（用來標在地圖上、開 Google 地圖）<input name="q" type="text" maxlength="80" value="${esc(x.q)}" placeholder="日文名稱或地址最準，例如：水前寺成趣園"></label>
+    <label>備註<input name="note" type="text" maxlength="120" value="${esc(x.note)}"></label>
+    <p id="edErr" class="due" hidden></p>
+    <div class="row"><button type="button" data-edclose>取消</button>${j==='new'?'':'<button type="button" class="danger" data-eddel>刪除</button>'}<button class="danger" style="background:var(--green);border-color:var(--green)">儲存</button></div>
+  </form>`;
+  $('#ed').hidden=false;document.body.style.overflow='hidden';$('#edForm [name=n]').focus();
+}
+function closeEd(){S.ed=null;S.arm=null;$('#ed').hidden=true;document.body.style.overflow=''}
+// 用 OpenStreetMap 查地點座標（限日本），查不到就不標在地圖上
+async function geocode(q){
+  try{const r=await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=jp&accept-language=ja&q='+encodeURIComponent(q),{signal:AbortSignal.timeout(6000)})).json();
+    const a=+r[0]?.lat,b=+r[0]?.lon;return a>30&&a<35&&b>128&&b<133?[+a.toFixed(5),+b.toFixed(5)]:null}catch(e){return null} // 只收九州附近，免得同名地點跑到別處
+}
+async function saveEd(f){
+  const v=Object.fromEntries(new FormData(f)),items=TRIP.days[S.day].items,old=S.ed==='new'?null:items[+S.ed];
+  v.n=v.n.trim();v.q=v.q.trim();v.note=v.note.trim();
+  if(!v.n){$('#edErr').textContent='請填名稱';$('#edErr').hidden=false;return}
+  if(!/^(\d\d:\d\d)?$/.test(v.t)||!KIND[v.k])return;
+  const x={...(old||{id:'u'+Date.now()}),t:v.t,n:v.n,k:v.k,q:v.q,note:v.note};
+  v.tag?x.tag=v.tag:delete x.tag;
+  if(!old||old.q!==v.q){delete x.at;delete x.ll;const btn=f.querySelector('button:last-child');btn.disabled=true;btn.textContent='查地點中…';const ll=v.q&&await geocode(v.q);if(ll)x.ll=ll}
+  old?items[+S.ed]=x:items.push(x);
+  saveDay(S.day);closeEd();render();
+}
+function moveItem(j,by){
+  const xs=TRIP.days[S.day].items;let k=j+by;while(xs[k]?.leg)k+=by; // 跳過交通段，跟上一個或下一個行程點交換
+  if(!xs[k])return;[xs[j],xs[k]]=[xs[k],xs[j]];saveDay(S.day);render();
 }
 
 /* ---------- 行前清單 ---------- */
@@ -839,6 +895,13 @@ document.addEventListener('click',e=>{
   if(t.dataset.day){S.day=+t.dataset.day;save('ky-day',S.day);render();return}
   if(t.id==='sum'){S.open=!S.open;t.setAttribute('aria-expanded',S.open);t.nextElementSibling.hidden=!S.open;return}
   if(t.dataset.delexp){const k=TRIP.days[S.day].date;S.exp[k].splice(+t.dataset.delexp,1);save('ky-exp',S.exp);render();return}
+  if(t.hasAttribute('data-edmode')){S.edit=!S.edit;S.arm=null;render();return}
+  if(t.dataset.edit){openEd(t.dataset.edit);return}
+  if(t.hasAttribute('data-edclose')){closeEd();return}
+  if(t.hasAttribute('data-eddel')){if(S.arm!=='del'){S.arm='del';t.textContent='再按一次刪除';return}TRIP.days[S.day].items.splice(+S.ed,1);saveDay(S.day);closeEd();render();return}
+  if(t.dataset.mv){moveItem(+t.dataset.mv,+t.dataset.by);return}
+  if(t.dataset.delleg){TRIP.days[S.day].items.splice(+t.dataset.delleg,1);saveDay(S.day);render();return}
+  if(t.hasAttribute('data-reset')){if(S.arm!=='reset'){S.arm='reset';render();return}S.arm=null;TRIP.days[S.day].items=JSON.parse(ORIG[S.day]);saveDay(S.day);render();return}
   if(t.dataset.delc){S.list=S.list.filter(c=>c.id!==t.dataset.delc);save('ky-list',S.list);render();return}
 });
 document.addEventListener('change',e=>{
@@ -850,10 +913,11 @@ document.addEventListener('change',e=>{
   if(t.dataset.chk){const c=S.list.find(c=>c.id===t.dataset.chk);if(c){c.done=t.checked;save('ky-list',S.list);render()}return}
   if(t.id==='rate1'||t.id==='rate2'){const v=parseFloat(t.value);if(v>0&&v<10){S.rate=v;save('ky-rate',v);render()}else t.value=S.rate}
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&PH.open)closeLb()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(S.ed!=null)closeEd();else if(PH.open)closeLb()}});
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset.ref){S.ref[t.dataset.ref]=t.value.slice(0,120);save('ky-ref',S.ref)}});
 document.addEventListener('submit',e=>{
   e.preventDefault();const f=e.target;
+  if(f.id==='edForm'){saveEd(f);return}
   if(f.id==='expForm'){
     const raw=$('#expJpy').value.replace(/[,，\s¥円]/g,''),jpy=Number(raw),err=$('#expErr');
     if(!/^\d+$/.test(raw)||jpy<=0||jpy>10000000){err.textContent='請輸入日圓金額，只要數字，例如 1200';err.hidden=false;return}
