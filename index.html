@@ -338,8 +338,8 @@ const TRIP = {
       { t:'', k:'sight', n:'金鱗湖', at:'kinrin', q:'金鱗湖', must:true, stay:'約 40 分', note:'冬天清晨湖面常起霧，下午霧比較少' },
       { t:'', k:'food', n:'由布院美食・甜點', q:'由布院 グルメ', cuisine:'待安排', dish:'—', budget:'—', book:'餐廳還沒決定' },
       { leg:{ walk:true, km:'2', min:'25' } },
-      { t:'', k:'base', n:'由布院站搭車回博多', at:'yufuSta', q:'由布院駅', tag:'待確認', note:'回程車次還沒定' },
-      { leg:{ by:'JR 特急＋地下鐵', line:'回博多，再轉空港線（往姪濱）1 站到祇園', from:'由布院', to:'祇園', min:'約 2 小時以上' } },
+      { t:'', k:'base', n:'搭高速巴士回福岡', at:'yufuSta', q:'由布院駅前バスセンター', tag:'待確認', tk:'bus-yuf', note:'已訂票；發車時間、上下車站以車票為準，上車出示手機車票 QR code' },
+      { leg:{ by:'高速巴士', line:'由布院 → 福岡（下車站以車票為準）', from:'由布院', to:'福岡', min:'約 2 小時以上' } },
       { t:'', k:'base', n:'回西鐵 Hotel Croom', at:'croom', q:'西鉄ホテル クルーム 博多祇園 櫛田神社前' },
     ] },
 
@@ -642,6 +642,7 @@ function itemHTML(x,j,n){
     <div class="ih"><span class="time">${esc(x.t||'--:--')}</span><h3>${esc(x.n)}</h3>${x.must?'<span class="must">必去</span>':''}${x.tag?`<span class="tag${x.tag==='建議'?' g':''}">${esc(x.tag)}</span>`:''}</div>
     ${(r=>r.length?`<dl>${r.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>`:'')(rows.filter(([,b])=>b&&b!=='—'))}
     ${x.note?`<p class="sm">${esc(x.note)}</p>`:''}
+    ${x.tk?(/^https:\/\//.test(S.ref[x.tk]||'')?`<a class="mapbtn" href="${esc(S.ref[x.tk])}" target="_blank" rel="noopener">開啟手機車票（QR code）</a>`:'<p class="sm muted">車票連結請貼到「住宿」分頁的「訂位編號・保險」，貼好這裡就會出現車票按鈕</p>'):''}
     ${S.edit?`<div class="acts"><button class="edbtn" data-edit="${j}">編輯</button><button class="edbtn" data-mv="${j}" data-by="-1" aria-label="上移">上移</button><button class="edbtn" data-mv="${j}" data-by="1" aria-label="下移">下移</button>${pos(x)?'':'<span class="sm">地圖上沒標</span>'}</div>`
     :`<div class="acts"><label class="chk"><input type="checkbox" data-done="${id}" ${done?'checked':''}>完成</label>
       <a class="mapbtn" href="${mapUrl(x.q||x.n)}" target="_blank" rel="noopener">${ICON.pin}地圖</a></div>`}
@@ -698,7 +699,7 @@ function vList(){
 }
 
 /* ---------- 住宿速查 ---------- */
-const REF=[['bk-apa','APA Hotel 訂房編號'],['bk-fresa','相鐵 Grand Fresa 訂房編號'],['bk-croom','西鐵 Hotel Croom 訂房編號'],['bk-fl','機票訂位代號'],['rs-yama','肉の山翔 訂位編號'],['ins','旅平險公司・保單號碼'],['ins-tel','保險緊急聯絡電話'],['tw-office','駐福岡辦事處電話']];
+const REF=[['bk-apa','APA Hotel 訂房編號'],['bk-fresa','相鐵 Grand Fresa 訂房編號'],['bk-croom','西鐵 Hotel Croom 訂房編號'],['bk-fl','機票訂位代號'],['rs-yama','肉の山翔 訂位編號'],['bus-yuf','1/31 由布院→福岡 巴士車票連結（從確認信複製）'],['ins','旅平險公司・保單號碼'],['ins-tel','保險緊急聯絡電話'],['tw-office','駐福岡辦事處電話']];
 function vStay(){
   const days=TRIP.days.map(d=>({d,s:sumExp(S.exp[d.date]||[])})),tot=sumExp(Object.values(S.exp).flat());
   return `<h2>住宿</h2>${Object.entries(TRIP.hotels).map(([k,h])=>`<section class="card hotel"><h3>${esc(h.name)}</h3>
@@ -888,7 +889,7 @@ document.addEventListener('change',e=>{
   if(t.id==='rate1'||t.id==='rate2'){const v=parseFloat(t.value);if(v>0&&v<10){S.rate=v;save('ky-rate',v);render()}else t.value=S.rate}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(S.ed!=null)closeEd();else if(PH.open)closeLb()}});
-document.addEventListener('input',e=>{const t=e.target;if(t.dataset.ref){S.ref[t.dataset.ref]=t.value.slice(0,120);save('ky-ref',S.ref)}});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.ref){S.ref[t.dataset.ref]=t.value.trim().slice(0,400);save('ky-ref',S.ref)}});
 document.addEventListener('submit',e=>{
   e.preventDefault();const f=e.target;
   if(f.id==='edForm'){saveEd(f);return}
