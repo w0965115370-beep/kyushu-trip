@@ -329,7 +329,7 @@ const TRIP = {
 
     { date:'2027-01-31', city:'由布院一日遊', hotel:'croom', wx:'yuf', items:[
       { leg:{ by:'地下鐵', line:'空港線（往福岡空港）', from:'祇園', to:'博多', min:'約 2' } },
-      { t:'09:17', k:'base', n:'博多站搭「由布院之森 1 號」', at:'hakata', q:'博多駅', note:'成人 2 人｜九州ネットきっぷ ¥5,600｜座位首選 1 號車 1C＋1D' },
+      { t:'09:17', k:'base', n:'博多站搭「由布院之森 1 號」', at:'hakata', q:'博多駅', tk:['jr-yuf1','jr-yuf2'], note:'已訂票：1 號車 7 號 C、D（禁菸指定席）｜成人 2 人｜九州ネットきっぷ 共 ¥11,200（刷卡已付）｜手機 QR 車票直接刷進站，要連網，不能用截圖或列印' },
       { leg:{ by:'JR 特急 由布院之森 1 號', line:'往由布院', from:'博多', to:'由布院', min:'2 小時 14 分（09:17→11:31）' } },
       { t:'11:31', k:'base', n:'抵達由布院站', at:'yufuSta', q:'由布院駅' },
       { leg:{ walk:true, km:'0.4', min:'5' } },
@@ -357,7 +357,7 @@ const TRIP = {
   ],
   checklist: [
     { g:'todo', text:'準備搶票', due:'2026-12-30T08:50' },
-    { g:'todo', text:'買 1/31 由布院之森 1 號（09:17 博多→由布院，成人 2 人，九州ネットきっぷ ¥5,600，首選 1 號車 1C＋1D）和回程車票' },
+    { g:'todo', text:'買 1/31 由布院之森 1 號、回程巴士車票', done:true },
     { g:'todo', text:'確認北九州 JR PASS 是否划算' },
     { g:'todo', text:'決定肉の山翔要點哪個套餐（座位已訂 1/30 18:30，2 位）' },
     { g:'todo', text:'確認福岡籃球賽場次及購票' },
@@ -642,7 +642,7 @@ function itemHTML(x,j,n){
     <div class="ih"><span class="time">${esc(x.t||'--:--')}</span><h3>${esc(x.n)}</h3>${x.must?'<span class="must">必去</span>':''}${x.tag?`<span class="tag${x.tag==='建議'?' g':''}">${esc(x.tag)}</span>`:''}</div>
     ${(r=>r.length?`<dl>${r.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>`:'')(rows.filter(([,b])=>b&&b!=='—'))}
     ${x.note?`<p class="sm">${esc(x.note)}</p>`:''}
-    ${x.tk?(/^https:\/\//.test(S.ref[x.tk]||'')?`<a class="mapbtn" href="${esc(S.ref[x.tk])}" target="_blank" rel="noopener">開啟手機車票（QR code）</a>`:'<p class="sm muted">車票連結請貼到「住宿」分頁的「訂位編號・保險」，貼好這裡就會出現車票按鈕</p>'):''}
+    ${x.tk?(tks=>tks.length?tks.map(([u,k])=>`<a class="mapbtn" href="${esc(u)}" target="_blank" rel="noopener">開啟手機車票${tks.length>1?' '+(k+1):''}（QR code）</a>`).join(''):'<p class="sm muted">車票連結請貼到「住宿」分頁的「訂位編號・保險」，貼好這裡就會出現車票按鈕</p>')([x.tk].flat().map((k,i)=>[S.ref[k]||'',i]).filter(([u])=>/^https:\/\//.test(u))):''}
     ${S.edit?`<div class="acts"><button class="edbtn" data-edit="${j}">編輯</button><button class="edbtn" data-mv="${j}" data-by="-1" aria-label="上移">上移</button><button class="edbtn" data-mv="${j}" data-by="1" aria-label="下移">下移</button>${pos(x)?'':'<span class="sm">地圖上沒標</span>'}</div>`
     :`<div class="acts"><label class="chk"><input type="checkbox" data-done="${id}" ${done?'checked':''}>完成</label>
       <a class="mapbtn" href="${mapUrl(x.q||x.n)}" target="_blank" rel="noopener">${ICON.pin}地圖</a></div>`}
@@ -699,7 +699,7 @@ function vList(){
 }
 
 /* ---------- 住宿速查 ---------- */
-const REF=[['bk-apa','APA Hotel 訂房編號'],['bk-fresa','相鐵 Grand Fresa 訂房編號'],['bk-croom','西鐵 Hotel Croom 訂房編號'],['bk-fl','機票訂位代號'],['rs-yama','肉の山翔 訂位編號'],['bus-yuf','1/31 由布院→福岡 巴士車票連結（從確認信複製）'],['ins','旅平險公司・保單號碼'],['ins-tel','保險緊急聯絡電話'],['tw-office','駐福岡辦事處電話']];
+const REF=[['bk-apa','APA Hotel 訂房編號'],['bk-fresa','相鐵 Grand Fresa 訂房編號'],['bk-croom','西鐵 Hotel Croom 訂房編號'],['bk-fl','機票訂位代號'],['rs-yama','肉の山翔 訂位編號'],['jr-yuf','由布院之森 1 號 預約番號'],['jr-yuf1','由布院之森 QR 車票 1 連結'],['jr-yuf2','由布院之森 QR 車票 2 連結'],['bus-yuf','1/31 由布院→福岡 巴士車票連結（從確認信複製）'],['ins','旅平險公司・保單號碼'],['ins-tel','保險緊急聯絡電話'],['tw-office','駐福岡辦事處電話']];
 function vStay(){
   const days=TRIP.days.map(d=>({d,s:sumExp(S.exp[d.date]||[])})),tot=sumExp(Object.values(S.exp).flat());
   return `<h2>住宿</h2>${Object.entries(TRIP.hotels).map(([k,h])=>`<section class="card hotel"><h3>${esc(h.name)}</h3>
